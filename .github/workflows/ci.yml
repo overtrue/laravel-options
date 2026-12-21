@@ -33,11 +33,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                php: ['8.3', '8.4', '8.5']
-                dependencies: [highest]
-                include:
-                    - php: '8.3'
-                      dependencies: lowest
+                php: ['8.3', '8.4', '8.5', '8.6']
+                dependencies: [lowest, highest]
         steps:
             - uses: actions/checkout@v4
             - name: Setup PHP environment
@@ -53,7 +50,13 @@ jobs:
             - name: Install lowest secure dependencies
               if: matrix.dependencies == 'lowest'
               run: composer update --prefer-lowest --prefer-stable --prefer-dist --no-interaction --no-progress
-            - name: Audit dependencies
-              run: composer audit
+            - name: Validate Composer configuration
+              run: composer validate --strict
+            - name: Check platform requirements
+              run: composer check-platform-reqs
+            - name: Audit production dependencies
+              run: composer audit --locked --no-dev
+            - name: Audit all dependencies
+              run: composer audit --locked
             - name: Run tests
               run: composer test
